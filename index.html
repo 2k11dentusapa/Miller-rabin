@@ -12,9 +12,9 @@
 </head>
 <body>
   <h2>⚡ Distributed Miller–Rabin (Client Worker)</h2>
-  <p>Mỗi người mở web sẽ tự động test một dải số.</p>
+  <p>Mỗi người mở web sẽ tự động test <b>1 số</b> rồi gửi kết quả về server.</p>
 
-  <button onclick="start()">Start Worker</button>
+  <button onclick="start()">Start Worker (Test 1 number)</button>
   <pre id="log"></pre>
 
 <script>
@@ -28,10 +28,22 @@ async function start(){
   running = true;
   log("Worker started...");
 
-  while(running){
-    try{
-      const job = await fetch(API).then(r=>r.json());
-      if(!job.start){ await sleep(3000); continue }
+  try{
+    const job = await fetch(API+"/job").then(r=>r.json());
+    if(!job.n){ log("No job"); return; }
+
+    const n = BigInt(job.n);
+    const ok = millerRabin(n);
+
+    await fetch(API+"/submit",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({id:job.id, n:job.n, probablePrime: ok})
+    });
+
+    log(`Tested: ${job.n} => ${ok ? "PRP" : "COMPOSITE"}`);
+  }catch(e){ log("error: "+e); }
+
 
       let results = [];
       for(let n = BigInt(job.start); n < BigInt(job.end); n+=2n){
